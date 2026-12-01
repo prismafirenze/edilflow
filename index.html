@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#007aff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="EdilFlow">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>EdilFlow – Gestione cantieri</title>
+<style>
+:root{--blue:#007aff;--bg:#f2f2f7;--green:#20a45b;--red:#d93025;--muted:#777}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#171717;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:5;background:#ffffffed;backdrop-filter:blur(16px);padding:12px 16px;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;align-items:center}
+h1{font-size:19px;margin:0}main{max-width:620px;margin:auto;padding:14px 14px 95px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;backdrop-filter:blur(16px);border-top:1px solid #ddd;display:flex;justify-content:space-around;padding:7px 3px calc(7px + env(safe-area-inset-bottom));z-index:5}
+nav button{background:none;color:#777;border:0;font-size:11px;padding:5px 7px}nav button.active{color:var(--blue);font-weight:700}
+button,.btn{border:0;border-radius:12px;padding:10px 13px;background:var(--blue);color:white;font-weight:650;font-size:14px}
+button.secondary{background:#e8e8ed;color:#222}button.danger{background:#fee;color:#a11}
+.card{background:white;border:1px solid #e4e4e9;border-radius:17px;padding:14px;margin:10px 0;box-shadow:0 1px 3px #00000008}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.muted{color:var(--muted);font-size:12px}.big{font-size:21px;font-weight:800;margin-top:5px}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center}.row+.row{margin-top:9px}
+h2{font-size:17px;margin:8px 0}h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#666;margin:5px 0 12px}
+input,select{width:100%;padding:11px;border:1px solid #ddd;border-radius:10px;background:#f8f8fa;font-size:15px;margin:4px 0 10px}
+label{font-size:12px;color:#555;font-weight:650}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#eaf3ff;color:#075bb5;font-size:11px;font-weight:700}
+.hidden{display:none!important}.progress{height:8px;background:#eee;border-radius:20px;overflow:hidden;margin:7px 0}.progress span{display:block;height:100%;background:var(--blue)}
+.modal{position:fixed;inset:0;background:#0008;z-index:10;display:flex;align-items:flex-end;justify-content:center}.sheet{background:white;border-radius:22px 22px 0 0;padding:20px;width:100%;max-width:620px;max-height:90vh;overflow:auto}
+.small{font-size:12px}.positive{color:var(--green)}.negative{color:var(--red)}.tab{display:none}.tab.active{display:block}
+</style>
+</head>
+<body>
+<header><div><div class="muted">GESTIONE CANTIERE</div><h1>🦺 EdilFlow</h1></div><button onclick="openSiteForm()">＋ Cantiere</button></header>
+<main>
+<section id="cantieri" class="tab active">
+<div class="grid">
+<div class="card"><div class="muted">VALORE LAVORI</div><div class="big" id="totalValue">€ 0</div></div>
+<div class="card"><div class="muted">INCASSI TOTALI</div><div class="big positive" id="totalCollected">€ 0</div></div>
+</div>
+<h2>I tuoi cantieri</h2><div id="siteList"></div>
+</section>
+<section id="finanze" class="tab">
+<div class="card"><div class="muted" id="finClient">Cliente</div><h2 id="finName">Seleziona un cantiere</h2><div class="row"><span class="muted">Incassato</span><b id="finCollected">€ 0</b></div><div class="progress"><span id="finProgress" style="width:0%"></span></div><div class="row"><span class="muted">Valore lavori</span><b id="finValue">€ 0</b></div></div>
+<div class="card"><h3>Quadro economico</h3><div class="row"><span>Preventivo</span><b id="budget">€ 0</b></div><div class="row"><span>Extra approvati</span><b id="extras">€ 0</b></div><div class="row"><span>Manodopera</span><b id="labor">€ 0</b></div><div class="row"><span>Forniture e noleggi</span><b id="materials">€ 0</b></div><hr><div class="row"><b>Utile stimato</b><b class="positive" id="profit">€ 0</b></div><div class="actions"><button onclick="openMoneyForm()">＋ Incasso / Extra</button></div></div>
+<div class="card"><h3>Movimenti di cassa</h3><div id="cashSummary" class="small muted"></div></div>
+</section>
+<section id="personale" class="tab"><div class="row"><h2>Operai e collaboratori</h2><button onclick="openWorkerForm()">＋ Aggiungi</button></div><div id="workerList"></div></section>
+<section id="forniture" class="tab"><div class="row"><h2>Forniture e spese</h2><button onclick="openSupplyForm()">＋ Spesa</button></div><div id="supplyList"></div></section>
+<section id="report" class="tab"><h2>Report cantiere</h2><div class="card" id="reportText"></div><div class="actions"><button onclick="shareReport()">Condividi report</button><button class="secondary" onclick="backup()">Esporta backup</button><label class="btn secondary" for="restoreFile">Importa backup</label><input id="restoreFile" type="file" accept="application/json" onchange="restoreBackup(event)" class="hidden"></div><p class="muted">Conserva una copia del backup in un posto sicuro. I dati sono salvati in questo browser.</p></section>
+</main>
+<nav>
+<button class="active" onclick="showTab('cantieri',this)">▦<br>Cantieri</button>
+<button onclick="showTab('finanze',this)">€<br>Cashflow</button>
+<button onclick="showTab('personale',this)">♟<br>Operai</button>
+<button onclick="showTab('forniture',this)">▣<br>Forniture</button>
+<button onclick="showTab('report',this)">☷<br>Report</button>
+</nav>
+<div id="modal" class="modal hidden"><div class="sheet"><div class="row"><h2 id="modalTitle">Nuovo elemento</h2><button class="secondary" onclick="closeModal()">Chiudi</button></div><div id="modalBody"></div></div></div>
+<script>
+const KEY='edilflow_data_v1';
+const demo={active:1,sites:[{id:1,name:'Ristrutturazione Villa Rossini',client:'Ing. Rossini - Fiesole',status:'In corso',budget:145000,extras:18500,collected:95000,workers:[{name:'Giuseppe Russo',role:'Capocantiere',rate:190,days:48},{name:'Ion Varga',role:'Muratore',rate:160,days:44}],supplies:[{supplier:'Calcestruzzi Valdarno',desc:'Getto platea e pilastri',amount:6800,paid:true},{supplier:'Ceramiche Firenze',desc:'Gres e collanti',amount:11400,paid:false}]},{id:2,name:'Palazzina Residence I Gelsi',client:'Immobiliare ToscoEdil',status:'In corso',budget:280000,extras:32000,collected:160000,workers:[],supplies:[]}]};
+let data;try{data=JSON.parse(localStorage.getItem(KEY))||demo}catch(e){data=demo}
+let tab='cantieri';
+const euro=n=>new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(n||0);
+const site=()=>data.sites.find(s=>s.id===data.active)||data.sites[0];
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function totals(s){let labor=s.workers.reduce((a,w)=>a+w.rate*w.days,0),materials=s.supplies.reduce((a,x)=>a+x.amount,0),value=s.budget+s.extras;return{labor,materials,value,cost:labor+materials,profit:value-labor-materials}}
+function showTab(t,b){tab=t;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.id===t));document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));if(b)b.classList.add('active');render()}
+function selectSite(id){data.active=id;save();showTab('finanze',document.querySelectorAll('nav button')[1])}
+function render(){
+let all=data.sites.reduce((a,s)=>{a.v+=s.budget+s.extras;a.c+=s.collected;return a},{v:0,c:0});
+document.getElementById('totalValue').textContent=euro(all.v);document.getElementById('totalCollected').textContent=euro(all.c);
+document.getElementById('siteList').innerHTML=data.sites.map(s=>{let t=totals(s),p=t.value?Math.min(100,Math.round(s.collected/t.value*100)):0;return `<div class="card" onclick="selectSite(${s.id})"><div class="row"><span class="pill">${s.status}</span><b class="positive">${euro(t.profit)}</b></div><h2>${esc(s.name)}</h2><div class="muted">${esc(s.client)}</div><div class="row small"><span>Incassato ${euro(s.collected)}</span><b>${p}%</b></div><div class="progress"><span style="width:${p}%"></span></div><div class="muted">Tocca per aprire il cantiere →</div></div>`}).join('');
+let s=site();if(!s)return;let t=totals(s),pct=t.value?Math.min(100,Math.round(s.collected/t.value*100)):0;
+finClient.textContent=s.client;finName.textContent=s.name;finCollected.textContent=euro(s.collected);finValue.textContent=euro(t.value);finProgress.style.width=pct+'%';budget.textContent=euro(s.budget);extras.textContent=euro(s.extras);labor.textContent=euro(t.labor);materials.textContent=euro(t.materials);profit.textContent=euro(t.profit);cashSummary.textContent=`Spese registrate: ${euro(t.cost)}. Incassi meno spese: ${euro(s.collected-t.cost)}.`;
+workerList.innerHTML=s.workers.length?s.workers.map((w,i)=>`<div class="card"><div class="row"><b>${esc(w.name)}</b><b>${euro(w.rate*w.days)}</b></div><div class="muted">${esc(w.role)} · ${w.days} giornate · ${euro(w.rate)}/giorno</div><div class="actions"><button class="secondary" onclick="adjustDays(${i},-1)">− 1 giorno</button><button class="secondary" onclick="adjustDays(${i},1)">＋ 1 giorno</button><button class="danger" onclick="removeWorker(${i})">Elimina</button></div></div>`).join(''):'<div class="card muted">Nessun operaio registrato.</div>';
+supplyList.innerHTML=s.supplies.length?s.supplies.map((x,i)=>`<div class="card"><div class="row"><b>${esc(x.supplier)}</b><b>${euro(x.amount)}</b></div><div class="muted">${esc(x.desc)}</div><div class="row"><span class="pill">${x.paid?'Pagato':'Da pagare'}</span><div class="actions"><button class="secondary" onclick="togglePaid(${i})">Cambia stato</button><button class="danger" onclick="removeSupply(${i})">Elimina</button></div></div></div>`).join(''):'<div class="card muted">Nessuna spesa registrata.</div>';
+reportText.innerHTML=`<div class="row"><span>Cantiere</span><b>${esc(s.name)}</b></div><div class="row"><span>Cliente</span><b>${esc(s.client)}</b></div><div class="row"><span>Preventivo + extra</span><b>${euro(t.value)}</b></div><div class="row"><span>Manodopera</span><b>${euro(t.labor)}</b></div><div class="row"><span>Forniture</span><b>${euro(t.materials)}</b></div><div class="row"><span>Incassato</span><b>${euro(s.collected)}</b></div><hr><div class="row"><b>Utile stimato</b><b class="positive">${euro(t.profit)}</b></div>`;
+}
+function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function openForm(title,html,fn){modalTitle.textContent=title;modalBody.innerHTML=html;modal.classList.remove('hidden');modal.dataset.action=fn}
+function closeModal(){modal.classList.add('hidden')}
+function field(id,label,type='text',required=true){return `<label>${label}</label><input id="${id}" type="${type}" ${required?'required':''} ${type==='number'?'step="0.01" min="0"':''}>`}
+function submitBtn(label){return `<button type="button" onclick="submitModal()">${label}</button>`}
+function submitModal(){let f=modal.dataset.action;window[f]()}
+function openSiteForm(){openForm('Nuovo cantiere',field('a','Nome cantiere')+field('b','Cliente')+field('c','Preventivo (€)','number')+`<label>Stato</label><select id="d"><option>In corso</option><option>In arrivo</option><option>Concluso</option></select><div class="actions">${submitBtn('Crea cantiere')}</div>`,'createSite')}
+function createSite(){data.sites.unshift({id:Date.now(),name:a.value,client:b.value,status:d.value,budget:+c.value,extras:0,collected:0,workers:[],supplies:[]});data.active=data.sites[0].id;closeModal();save()}
+function openMoneyForm(){openForm('Registra incasso o extra',field('a','Nuovo incasso (€)','number',false)+field('b','Extra approvati (€)','number',false)+`<div class="actions">${submitBtn('Salva')}</div>`,'addMoney')}
+function addMoney(){let s=site();s.collected+=(+a.value||0);s.extras+=(+b.value||0);closeModal();save()}
+function openWorkerForm(){openForm('Aggiungi operaio',field('a','Nome')+field('b','Ruolo')+field('c','Costo giornaliero (€)','number')+field('d','Giornate lavorate','number')+`<div class="actions">${submitBtn('Aggiungi')}</div>`,'addWorker')}
+function addWorker(){site().workers.push({name:a.value,role:b.value,rate:+c.value,days:+d.value});closeModal();save()}
+function adjustDays(i,n){let w=site().workers[i];w.days=Math.max(0,w.days+n);save()}
+function removeWorker(i){if(confirm('Eliminare questo lavoratore?')){site().workers.splice(i,1);save()}}
+function openSupplyForm(){openForm('Nuova spesa',field('a','Fornitore')+field('b','Descrizione')+field('c','Importo (€)','number')+`<label>Pagamento</label><select id="d"><option value="false">Da pagare</option><option value="true">Pagato</option></select><div class="actions">${submitBtn('Salva spesa')}</div>`,'addSupply')}
+function addSupply(){site().supplies.unshift({supplier:a.value,desc:b.value,amount:+c.value,paid:d.value==='true'});closeModal();save()}
+function togglePaid(i){site().supplies[i].paid=!site().supplies[i].paid;save()}
+function removeSupply(i){if(confirm('Eliminare questa spesa?')){site().supplies.splice(i,1);save()}}
+function backup(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='edilflow-backup.json';a.click();URL.revokeObjectURL(url)}
+function restoreBackup(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.sites))throw 0;data=x;save();alert('Backup ripristinato.')}catch(_){alert('File di backup non valido.')}};r.readAsText(f)}
+function shareReport(){let s=site(),t=totals(s),txt=`REPORT EDILFLOW – ${s.name}\nCliente: ${s.client}\nValore lavori: ${euro(t.value)}\nIncassato: ${euro(s.collected)}\nManodopera: ${euro(t.labor)}\nForniture: ${euro(t.materials)}\nUtile stimato: ${euro(t.profit)}`;if(navigator.share)navigator.share({title:'Report EdilFlow',text:txt});else navigator.clipboard.writeText(txt).then(()=>alert('Report copiato.'))}
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+render();
+</script>
+</body></html>
